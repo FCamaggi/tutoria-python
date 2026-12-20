@@ -1,0 +1,591 @@
+---
+title: 'Diagnóstico inicial'
+description: Una prueba corta para saber en qué nivel estás en cada tema y por dónde empezar la ruta.
+---
+
+import DiagPregunta from '../../components/DiagPregunta.astro';
+import DiagResultados from '../../components/DiagResultados.astro';
+import PythonRunner from '../../components/PythonRunner.astro';
+
+Esta prueba no tiene nota. Sirve para saber qué temas ya manejas y por dónde conviene empezar.
+
+- Respóndela **sin apuntes, sin buscar en internet y sin ejecutar el código en otro lado**. Si usas ayuda, el resultado no dice dónde estás de verdad.
+- Si no sabes una respuesta, marca **No sé**. Adivinar es peor que no saber: hace que te saltes algo que te falta.
+- Las preguntas no muestran si acertaste. La corrección aparece al final, cuando aprietes **Ver resultados**.
+- En los ejercicios de código, si no sabes cómo empezar, déjalo en blanco y sigue con el siguiente tema.
+- Son 6 temas, de lo más básico a listas. Toma entre 30 y 60 minutos.
+
+Tus respuestas se guardan solo en este navegador, así que puedes cerrar la página y seguir después.
+
+## Tema 1: Variables, tipos, input() y print()
+
+<DiagPregunta
+	id="diag-t1-b1"
+	tema="variables"
+	nivel="basico"
+	code={`x = 5
+x = x + 2
+print(x)`}
+	options={[
+		{ text: '7', correct: true },
+		{ text: '5' },
+		{ text: 'x + 2' },
+		{ text: 'Error' },
+	]}
+	explanation="x parte en 5. La segunda línea calcula x + 2 (7) y guarda ese resultado en x, reemplazando el 5."
+/>
+
+<DiagPregunta
+	id="diag-t1-b2"
+	tema="variables"
+	nivel="basico"
+	question="El usuario escribe 42 cuando el programa hace input(). ¿De qué tipo es el valor que devuelve input()?"
+	options={[
+		{ text: 'int' },
+		{ text: 'str', correct: true },
+		{ text: 'float' },
+		{ text: 'Depende de lo que escriba' },
+	]}
+	explanation="input() siempre devuelve texto (str), aunque el usuario escriba un número. Para usarlo como número hay que convertirlo con int() o float()."
+/>
+
+<DiagPregunta
+	id="diag-t1-i1"
+	tema="variables"
+	nivel="intermedio"
+	code={`nombre = "Ana"
+edad = 20
+print(nombre, "tiene", edad)`}
+	options={[
+		{ text: 'Ana tiene 20', correct: true },
+		{ text: 'nombre tiene edad' },
+		{ text: 'Anatiene20' },
+		{ text: 'Error: no se puede mezclar texto y número' },
+	]}
+	explanation="print() con varios valores separados por comas los muestra uno al lado del otro con un espacio entre ellos. Puede mezclar tipos sin problema. Las variables se reemplazan por su valor."
+/>
+
+<DiagPregunta
+	id="diag-t1-a1"
+	tema="variables"
+	nivel="avanzado"
+	question="El usuario escribe 4 y luego 2.5 (en dos líneas). ¿Qué imprime?"
+	code={`a = int(input())
+b = input()
+print(a + float(b))`}
+	options={[
+		{ text: '6.5', correct: true },
+		{ text: '42.5' },
+		{ text: 'Error' },
+		{ text: '6' },
+	]}
+	explanation="a ya es el entero 4. b es el texto '2.5', pero float(b) lo convierte al número 2.5 justo al sumar. 4 + 2.5 da 6.5 (al mezclar int y float, el resultado es float)."
+/>
+
+### Código: presentación
+
+Lee un nombre y una edad (en ese orden) e imprime exactamente estas dos líneas:
+
+```
+Ana tiene 20 años
+El próximo año tendrá 21
+```
+
+<PythonRunner
+	id="diag-t1-codigo"
+	defaultInputs={`Ana
+20`}
+	initialCode={`# Escribe tu programa aquí
+`}
+	tests={[
+		{ inputs: 'Ana\n20', expected: 'Ana tiene 20 años\nEl próximo año tendrá 21' },
+		{ inputs: 'Luis\n9', expected: 'Luis tiene 9 años\nEl próximo año tendrá 10' },
+	]}
+/>
+
+## Tema 2: Operadores y expresiones
+
+<DiagPregunta
+	id="diag-t2-b1"
+	tema="operadores"
+	nivel="basico"
+	code={`print(10 - 2 * 3)`}
+	options={[
+		{ text: '4', correct: true },
+		{ text: '24' },
+		{ text: '2' },
+	]}
+	explanation="La multiplicación va antes que la resta, igual que en matemáticas: 2 * 3 = 6 y 10 - 6 = 4."
+/>
+
+<DiagPregunta
+	id="diag-t2-b2"
+	tema="operadores"
+	nivel="basico"
+	code={`print(9 / 3)`}
+	options={[
+		{ text: '3' },
+		{ text: '3.0', correct: true },
+		{ text: 'Error' },
+	]}
+	explanation="En Python 3, / siempre devuelve un float, aunque la división sea exacta. Por eso imprime 3.0 y no 3."
+/>
+
+<DiagPregunta
+	id="diag-t2-i1"
+	tema="operadores"
+	nivel="intermedio"
+	code={`print(17 // 5, 17 % 5)`}
+	options={[
+		{ text: '3 2', correct: true },
+		{ text: '3.4 0.4' },
+		{ text: '2 3' },
+		{ text: '3.4 2' },
+	]}
+	explanation="// es la división entera (cuántas veces cabe 5 en 17: 3) y % es el resto (17 = 5 · 3 + 2, sobra 2)."
+/>
+
+<DiagPregunta
+	id="diag-t2-a1"
+	tema="operadores"
+	nivel="avanzado"
+	code={`print(-7 // 2, -7 % 2)`}
+	options={[
+		{ text: '-4 1', correct: true },
+		{ text: '-3 -1' },
+		{ text: '-3 1' },
+		{ text: '-4 -1' },
+	]}
+	explanation="// redondea hacia abajo, no hacia el cero: -7 / 2 es -3.5, y hacia abajo queda -4. El resto se ajusta para que -7 = 2 · (-4) + 1, así que -7 % 2 es 1. Con divisor positivo, % nunca da negativo."
+/>
+
+### Código: segundos a horas, minutos y segundos
+
+Lee una cantidad de segundos e imprime cuántas horas, minutos y segundos son, con este formato exacto:
+
+```
+1 h 2 min 5 s
+```
+
+<PythonRunner
+	id="diag-t2-codigo"
+	defaultInputs="3725"
+	initialCode={`# Escribe tu programa aquí
+`}
+	tests={[
+		{ inputs: '3725', expected: '1 h 2 min 5 s' },
+		{ inputs: '59', expected: '0 h 0 min 59 s' },
+		{ inputs: '7200', expected: '2 h 0 min 0 s' },
+		{ inputs: '86399', expected: '23 h 59 min 59 s' },
+	]}
+/>
+
+## Tema 3: Condicionales (if, elif, else)
+
+<DiagPregunta
+	id="diag-t3-b1"
+	tema="condicionales"
+	nivel="basico"
+	code={`n = 8
+if n > 5:
+    print("grande")
+else:
+    print("chico")`}
+	options={[
+		{ text: 'grande', correct: true },
+		{ text: 'chico' },
+		{ text: 'grande\nchico' },
+	]}
+	explanation="8 > 5 es verdadero, así que se ejecuta el bloque del if y el else se salta."
+/>
+
+<DiagPregunta
+	id="diag-t3-b2"
+	tema="condicionales"
+	nivel="basico"
+	question="Si x vale 4, ¿cuál de estas condiciones es verdadera?"
+	options={[
+		{ text: 'x > 4' },
+		{ text: 'x == 4', correct: true },
+		{ text: 'x != 4' },
+		{ text: 'x = 4' },
+	]}
+	explanation="== compara y da True o False. x = 4 no es una condición: es una asignación (guarda 4 en x), y dentro de un if es un error. x > 4 es falso porque 4 no es mayor que 4."
+/>
+
+<DiagPregunta
+	id="diag-t3-i1"
+	tema="condicionales"
+	nivel="intermedio"
+	code={`nota = 6.5
+if nota >= 4:
+    print("Suficiente")
+elif nota >= 6:
+    print("Muy bien")
+else:
+    print("Insuficiente")`}
+	options={[
+		{ text: 'Suficiente', correct: true },
+		{ text: 'Muy bien' },
+		{ text: 'Suficiente\nMuy bien' },
+		{ text: 'Insuficiente' },
+	]}
+	explanation="En una cadena if/elif/else solo se ejecuta la PRIMERA rama cuya condición se cumple. 6.5 >= 4 ya es verdadero, así que el elif ni se revisa. Para que funcione hay que preguntar primero por la condición más exigente."
+/>
+
+<DiagPregunta
+	id="diag-t3-a1"
+	tema="condicionales"
+	nivel="avanzado"
+	code={`x = 7
+if x > 5 and x % 2 == 0:
+    print("A")
+elif x > 5 or x < 0:
+    if x > 10:
+        print("B")
+    else:
+        print("C")
+else:
+    print("D")`}
+	options={[
+		{ text: 'A' },
+		{ text: 'B' },
+		{ text: 'C', correct: true },
+		{ text: 'D' },
+	]}
+	explanation="7 > 5 es cierto, pero 7 % 2 == 0 es falso (7 es impar), y con and basta que una falle. En el elif, x > 5 ya es cierto, y con or basta una. Adentro, 7 > 10 es falso, así que se ejecuta el else del if anidado: C."
+/>
+
+### Código: aprobación del ramo
+
+Lee una nota (con decimales) y un porcentaje de asistencia (entero), en ese orden. Imprime:
+
+- `Reprobado por nota` si la nota es menor que 4.0 (sin importar la asistencia).
+- `Reprobado por asistencia` si la nota es 4.0 o más, pero la asistencia es menor que 75.
+- `Aprobado` en cualquier otro caso.
+
+<PythonRunner
+	id="diag-t3-codigo"
+	defaultInputs={`5.5
+80`}
+	initialCode={`# Escribe tu programa aquí
+`}
+	tests={[
+		{ inputs: '5.5\n80', expected: 'Aprobado' },
+		{ inputs: '4.0\n75', expected: 'Aprobado' },
+		{ inputs: '6.0\n60', expected: 'Reprobado por asistencia' },
+		{ inputs: '3.9\n100', expected: 'Reprobado por nota' },
+		{ inputs: '2.0\n50', expected: 'Reprobado por nota' },
+	]}
+/>
+
+## Tema 4: Ciclo for y range()
+
+<DiagPregunta
+	id="diag-t4-b1"
+	tema="for"
+	nivel="basico"
+	code={`for i in range(3):
+    print(i)`}
+	options={[
+		{ text: '0\n1\n2', correct: true },
+		{ text: '1\n2\n3' },
+		{ text: '0\n1\n2\n3' },
+		{ text: '3' },
+	]}
+	explanation="range(3) genera 0, 1 y 2: parte en 0 y el número final (3) nunca se incluye. Son 3 vueltas."
+/>
+
+<DiagPregunta
+	id="diag-t4-b2"
+	tema="for"
+	nivel="basico"
+	question="¿Cuántas veces se imprime Hola?"
+	code={`for i in range(2, 7):
+    print("Hola")`}
+	options={[
+		{ text: '5', correct: true },
+		{ text: '6' },
+		{ text: '7' },
+		{ text: '4' },
+	]}
+	explanation="range(2, 7) genera 2, 3, 4, 5 y 6: el 7 no se incluye. Son 7 - 2 = 5 vueltas."
+/>
+
+<DiagPregunta
+	id="diag-t4-i1"
+	tema="for"
+	nivel="intermedio"
+	code={`suma = 0
+for i in range(1, 6):
+    if i % 2 == 0:
+        suma = suma + i
+print(suma)`}
+	options={[
+		{ text: '6', correct: true },
+		{ text: '9' },
+		{ text: '15' },
+		{ text: '2\n4' },
+	]}
+	explanation="i toma los valores 1 a 5. Solo los pares (2 y 4) cumplen i % 2 == 0 y se suman: 2 + 4 = 6. El print está fuera del ciclo, así que se imprime una sola vez, al final."
+/>
+
+<DiagPregunta
+	id="diag-t4-a1"
+	tema="for"
+	nivel="avanzado"
+	code={`c = 0
+for i in range(3):
+    for j in range(i):
+        c = c + 1
+print(c)`}
+	options={[
+		{ text: '3', correct: true },
+		{ text: '9' },
+		{ text: '6' },
+		{ text: '2' },
+	]}
+	explanation="El ciclo de adentro da i vueltas. Con i = 0 no da ninguna (range(0) está vacío), con i = 1 da una y con i = 2 da dos. En total c suma 0 + 1 + 2 = 3."
+/>
+
+### Código: suma de múltiplos de 3
+
+Lee un entero `n` e imprime la suma de los múltiplos de 3 que hay entre 1 y `n` (incluyendo `n`). Para `n = 10` son 3, 6 y 9:
+
+```
+Suma: 18
+```
+
+<PythonRunner
+	id="diag-t4-codigo"
+	defaultInputs="10"
+	initialCode={`# Escribe tu programa aquí
+`}
+	tests={[
+		{ inputs: '10', expected: 'Suma: 18' },
+		{ inputs: '2', expected: 'Suma: 0' },
+		{ inputs: '12', expected: 'Suma: 30' },
+		{ inputs: '3', expected: 'Suma: 3' },
+	]}
+/>
+
+## Tema 5: Ciclo while
+
+<DiagPregunta
+	id="diag-t5-b1"
+	tema="while"
+	nivel="basico"
+	code={`n = 3
+while n > 0:
+    print(n)
+    n = n - 1`}
+	options={[
+		{ text: '3\n2\n1', correct: true },
+		{ text: '3\n2\n1\n0' },
+		{ text: '2\n1\n0' },
+		{ text: 'Se queda pegado para siempre' },
+	]}
+	explanation="Imprime n y después le resta 1. Cuando n llega a 0, la condición n > 0 es falsa y el ciclo termina sin imprimir el 0."
+/>
+
+<DiagPregunta
+	id="diag-t5-b2"
+	tema="while"
+	nivel="basico"
+	question="¿Qué pasa al ejecutar este código?"
+	code={`i = 0
+while i < 5:
+    print(i)`}
+	options={[
+		{ text: 'Imprime 0, 1, 2, 3 y 4' },
+		{ text: 'Imprime 0 sin parar (ciclo infinito)', correct: true },
+		{ text: 'No imprime nada' },
+		{ text: 'Da error' },
+	]}
+	explanation="Nada cambia el valor de i dentro del ciclo, así que i < 5 es verdadero para siempre. Falta i = i + 1 dentro del while."
+/>
+
+<DiagPregunta
+	id="diag-t5-i1"
+	tema="while"
+	nivel="intermedio"
+	code={`x = 100
+pasos = 0
+while x > 1:
+    x = x // 3
+    pasos = pasos + 1
+print(pasos)`}
+	options={[
+		{ text: '4', correct: true },
+		{ text: '3' },
+		{ text: '5' },
+		{ text: '33' },
+	]}
+	explanation="x va 100 → 33 → 11 → 3 → 1. Son 4 divisiones. Con x = 1, la condición x > 1 es falsa y el ciclo termina."
+/>
+
+<DiagPregunta
+	id="diag-t5-a1"
+	tema="while"
+	nivel="avanzado"
+	code={`n = 4071
+c = 0
+while n > 0:
+    if n % 10 == 0:
+        c = c + 1
+    n = n // 10
+print(c)`}
+	options={[
+		{ text: '1', correct: true },
+		{ text: '0' },
+		{ text: '4' },
+		{ text: '3' },
+	]}
+	explanation="n % 10 es el último dígito y n // 10 lo borra. El ciclo revisa los dígitos 1, 7, 0 y 4, y cuenta los que son 0: hay uno."
+/>
+
+### Código: suma hasta el cero
+
+Lee números enteros (uno por línea) hasta que llegue un `0`. Imprime cuántos números se ingresaron (sin contar el 0) y cuánto suman:
+
+```
+Cantidad: 3
+Suma: 7
+```
+
+<PythonRunner
+	id="diag-t5-codigo"
+	defaultInputs={`4
+-2
+5
+0`}
+	initialCode={`# Escribe tu programa aquí
+`}
+	tests={[
+		{ inputs: '4\n-2\n5\n0', expected: 'Cantidad: 3\nSuma: 7' },
+		{ inputs: '0', expected: 'Cantidad: 0\nSuma: 0' },
+		{ inputs: '10\n0', expected: 'Cantidad: 1\nSuma: 10' },
+	]}
+/>
+
+## Tema 6: Listas
+
+<DiagPregunta
+	id="diag-t6-b1"
+	tema="listas"
+	nivel="basico"
+	code={`numeros = [4, 8, 15, 16]
+print(numeros[1])`}
+	options={[
+		{ text: '8', correct: true },
+		{ text: '4' },
+		{ text: '15' },
+	]}
+	explanation="Los índices parten en 0: numeros[0] es 4 y numeros[1] es 8."
+/>
+
+<DiagPregunta
+	id="diag-t6-b2"
+	tema="listas"
+	nivel="basico"
+	code={`numeros = [3, 1]
+numeros.append(5)
+print(len(numeros))`}
+	options={[
+		{ text: '3', correct: true },
+		{ text: '2' },
+		{ text: '5' },
+		{ text: '[3, 1, 5]' },
+	]}
+	explanation="append agrega el 5 al final, así que la lista queda [3, 1, 5]. len() cuenta los elementos: 3."
+/>
+
+<DiagPregunta
+	id="diag-t6-i1"
+	tema="listas"
+	nivel="intermedio"
+	code={`l = [10, 20, 30]
+for i in range(len(l)):
+    l[i] = l[i] + i
+print(l)`}
+	options={[
+		{ text: '[10, 21, 32]', correct: true },
+		{ text: '[10, 20, 30]' },
+		{ text: '[11, 21, 31]' },
+		{ text: 'Error' },
+	]}
+	explanation="i recorre los índices 0, 1 y 2. A cada elemento se le suma su propio índice: 10 + 0, 20 + 1 y 30 + 2. Como se asigna con l[i] = ..., la lista sí cambia."
+/>
+
+<DiagPregunta
+	id="diag-t6-a1"
+	tema="listas"
+	nivel="avanzado"
+	code={`l = [7, 9, 2]
+i = 0
+while i <= len(l):
+    print(l[i])
+    i = i + 1`}
+	options={[
+		{ text: 'Imprime 7, 9 y 2, y después da error (IndexError)', correct: true },
+		{ text: 'Imprime 7, 9 y 2' },
+		{ text: 'Imprime 7 y 9' },
+		{ text: 'Da error antes de imprimir' },
+	]}
+	explanation="Los índices válidos son 0, 1 y 2. Con <= el ciclo también entra con i = 3, y l[3] no existe. Antes de fallar ya alcanzó a imprimir los tres elementos. La condición correcta es i < len(l)."
+/>
+
+### Código: sobre el promedio
+
+Lee un entero `n ≥ 1` y luego `n` enteros (uno por línea), guárdalos en una lista e imprime cuántos son **mayores** que el promedio de la lista:
+
+```
+Sobre el promedio: 2
+```
+
+<PythonRunner
+	id="diag-t6-codigo"
+	defaultInputs={`4
+2
+4
+6
+8`}
+	initialCode={`# Escribe tu programa aquí
+`}
+	tests={[
+		{ inputs: '4\n2\n4\n6\n8', expected: 'Sobre el promedio: 2' },
+		{ inputs: '3\n5\n5\n5', expected: 'Sobre el promedio: 0' },
+		{ inputs: '1\n7', expected: 'Sobre el promedio: 0' },
+		{ inputs: '5\n-1\n-2\n-3\n10\n0', expected: 'Sobre el promedio: 1' },
+	]}
+/>
+
+## Resultados
+
+Cuando termines, aprieta **Ver resultados**. Las respuestas quedan bloqueadas y debajo de cada pregunta aparece la corrección.
+
+<DiagResultados
+	temas={[
+		{ key: 'variables', nombre: 'Variables, tipos, input y print', modulo: 'Módulo 0', codigo: 'diag-t1-codigo', inicio: '/modulo-0-basicos/', ejercicios: '/modulo-0-basicos/#ejercicio-saludo-con-edad', practica: '/modulo-0-basicos/#práctica-guía-1-instrucciones-secuenciales' },
+		{ key: 'operadores', nombre: 'Operadores y expresiones', modulo: 'Módulo 0', codigo: 'diag-t2-codigo', inicio: '/modulo-0-basicos/#cazabobos-qué-imprime', ejercicios: '/modulo-0-basicos/#ejercicio-horas-y-minutos', practica: '/modulo-0-basicos/#práctica-guía-1-instrucciones-secuenciales' },
+		{ key: 'condicionales', nombre: 'Condicionales', modulo: 'Módulo 1', codigo: 'diag-t3-codigo', inicio: '/modulo-1-condicionales/', ejercicios: '/modulo-1-condicionales/#ejercicio-1-aprobado-o-reprobado', practica: '/modulo-1-condicionales/#práctica-guía-2-instrucciones-de-decisión' },
+		{ key: 'for', nombre: 'Ciclo for', modulo: 'Módulo 2', codigo: 'diag-t4-codigo', inicio: '/modulo-2-ciclos-for/', ejercicios: '/modulo-2-ciclos-for/#ejercicio-suma-de-pares', practica: '/modulo-2-ciclos-for/#práctica-laboratorio-3-ciclos-for' },
+		{ key: 'while', nombre: 'Ciclo while', modulo: 'Módulo 3', codigo: 'diag-t5-codigo', inicio: '/modulo-3-ciclos-while/', ejercicios: '/modulo-3-ciclos-while/#ejercicio-suma-hasta-el-cero', practica: '/modulo-3-ciclos-while/#práctica-laboratorio-4-de-for-a-while-y-de-while-a-for' },
+		{ key: 'listas', nombre: 'Listas', modulo: 'Módulo 4', codigo: 'diag-t6-codigo', inicio: '/modulo-4-listas/', ejercicios: '/modulo-4-listas/#cazabobos-qué-imprime', practica: '/modulo-4-listas/#práctica-laboratorio-5-listas-con-for-y-while' },
+	]}
+/>
+
+## Pauta para el tutor
+
+Cada tema tiene cinco ítems: dos preguntas básicas, una intermedia, una avanzada y un ejercicio de código. El nivel sale así:
+
+| Nivel | Qué tiene que pasar | Por dónde seguir |
+| --- | --- | --- |
+| **Sin base** | Falla alguna de las dos básicas | El módulo desde la teoría |
+| **Inicial** | Acierta las dos básicas, pero falla la intermedia | Repasar la teoría rápido e ir a los ejercicios guiados del módulo |
+| **En desarrollo** | Básicas e intermedia bien, pero falla la avanzada o el código | Directo a la práctica de las guías y labs |
+| **Dominado** | Todo bien, incluido el código | Ese tema no necesita trabajo |
+
+Los temas se apoyan uno en el otro, así que se empieza por el **primer tema que no esté dominado**, aunque los siguientes salgan mejor. Si en un tema acierta las preguntas difíciles y falla las fáciles, los resultados lo marcan: puede haber adivinado, y conviene pedirle que explique cómo lo pensó.
+
+Para repetir la prueba más adelante, usa **Borrar respuestas y empezar de nuevo**. No borra el avance de los otros módulos.

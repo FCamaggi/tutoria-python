@@ -1,0 +1,298 @@
+---
+/**
+ * Results panel for the diagnostic test. Reads the answers saved by every
+ * DiagPregunta on the page and the solved state of each topic's coding task
+ * (saved by PythonRunner), assigns a level per topic and says where to start.
+ *
+ * Level rules per topic (questions are tagged basico / intermedio / avanzado):
+ *   0 Sin base      -> misses any basic question
+ *   1 Inicial       -> all basics right, misses the intermediate one
+ *   2 En desarrollo -> basics and intermediate right, misses the advanced
+ *                      question or the coding task
+ *   3 Dominado      -> everything right, coding task included
+ */
+interface Tema {
+  key: string;
+  nombre: string;
+  modulo: string;
+  codigo: string;
+  inicio: string;
+  ejercicios: string;
+  practica: string;
+}
+
+interface Props {
+  temas: Tema[];
+}
+
+const { temas } = Astro.props;
+---
+
+<div class="diag-res not-content" data-temas={JSON.stringify(temas)}>
+  <p class="diag-res-pending"></p>
+  <div class="diag-res-actions">
+    <button type="button" class="diag-res-btn diag-res-ver">Ver resultados</button>
+    <button type="button" class="diag-res-btn diag-res-copiar" hidden>Copiar resumen</button>
+    <button type="button" class="diag-res-btn diag-res-borrar">Borrar respuestas y empezar de nuevo</button>
+  </div>
+  <div class="diag-res-out" hidden>
+    <p class="diag-res-start"></p>
+    <table class="diag-res-table">
+      <thead>
+        <tr><th>Tema</th><th>Básicas</th><th>Intermedia</th><th>Avanzada</th><th>Código</th><th>Nivel</th><th>Qué hacer</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <ul class="diag-res-alerts"></ul>
+  </div>
+</div>
+
+<script>
+  type Tema = {
+    key: string; nombre: string; modulo: string; codigo: string;
+    inicio: string; ejercicios: string; practica: string;
+  };
+
+  const storage = {
+    get(key: string) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    },
+    set(key: string, value: string) {
+      try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+    },
+    remove(key: string) {
+      try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+    },
+  };
+
+  const NIVELES = ['Sin base', 'Inicial', 'En desarrollo', 'Dominado'];
+
+  const box = document.querySelector<HTMLElement>('.diag-res');
+  if (box) {
+    const temas: Tema[] = JSON.parse(box.dataset.temas || '[]');
+    const questions = [...document.querySelectorAll<HTMLElement>('.diag-q')];
+    const pendingEl = box.querySelector<HTMLElement>('.diag-res-pending')!;
+    const verBtn = box.querySelector<HTMLButtonElement>('.diag-res-ver')!;
+    const copiarBtn = box.querySelector<HTMLButtonElement>('.diag-res-copiar')!;
+    const borrarBtn = box.querySelector<HTMLButtonElement>('.diag-res-borrar')!;
+    const out = box.querySelector<HTMLElement>('.diag-res-out')!;
+    const startEl = box.querySelector<HTMLElement>('.diag-res-start')!;
+    const tbody = box.querySelector<HTMLElement>('tbody')!;
+    const alertsEl = box.querySelector<HTMLElement>('.diag-res-alerts')!;
+
+    const answerOf = (q: HTMLElement) => storage.get(`diag_resp_${q.dataset.id}`);
+    const isRight = (q: HTMLElement) => answerOf(q) === q.dataset.correct;
+
+    const countPending = () => questions.filter((q) => answerOf(q) === null).length;
+    const showPending = () => {
+      const n = countPending();
+      pendingEl.textContent = n === 0
+        ? 'Todas las preguntas de alternativas están respondidas.'
+        : `Faltan ${n} pregunta(s) de alternativas sin responder. Si las dejas así, cuentan como "No sé".`;
+    };
+    showPending();
+    document.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('.diag-q-option')) showPending();
+    });
+
+    let summary = '';
+
+    const evaluate = () => {
+      const filas = temas.map((t) => {
+        const qs = questions.filter((q) => q.dataset.tema === t.key);
+        const of = (nivel: string) => qs.filter((q) => q.dataset.nivel === nivel);
+        const basicas = of('basico');
+        const basicasOk = basicas.filter(isRight).length;
+        const intermediaOk = of('intermedio').every(isRight);
+        const avanzadaOk = of('avanzado').every(isRight);
+        const codigoOk = storage.get(`py_solved_${t.codigo}`) === 'true';
+
+        let nivel = 0;
+        if (basicasOk === basicas.length) nivel = 1;
+        if (nivel === 1 && intermediaOk) nivel = 2;
+        if (nivel === 2 && avanzadaOk && codigoOk) nivel = 3;
+
+        // Harder items right while easier ones failed usually means guessing.
+        const dispareja = (nivel < 2 && (avanzadaOk || codigoOk)) || (nivel === 0 && intermediaOk);
+
+        const accion = [
+          { texto: `${t.modulo} desde la teoría`, href: t.inicio },
+          { texto: `${t.modulo}: ejercicios guiados`, href: t.ejercicios },
+          { texto: `${t.modulo}: práctica de guías y labs`, href: t.practica },
+          null,
+        ][nivel];
+
+        return { t, basicasOk, totalBasicas: basicas.length, intermediaOk, avanzadaOk, codigoOk, nivel, dispareja, accion };
+      });
+
+      // Topics build on each other, so start at the first one not mastered.
+      const primera = filas.find((f) => f.nivel < 3);
+
+      tbody.replaceChildren();
+      for (const f of filas) {
+        const tr = document.createElement('tr');
+        if (f === primera) tr.classList.add('is-start');
+        const cells = [
+          f.t.nombre,
+          `${f.basicasOk}/${f.totalBasicas}`,
+          f.intermediaOk ? '✅' : '❌',
+          f.avanzadaOk ? '✅' : '❌',
+          f.codigoOk ? '✅' : '❌',
+          NIVELES[f.nivel],
+        ];
+        for (const c of cells) {
+          const td = document.createElement('td');
+          td.textContent = c;
+          tr.append(td);
+        }
+        const td = document.createElement('td');
+        if (f.accion) {
+          const a = document.createElement('a');
+          a.href = f.accion.href;
+          a.textContent = f.accion.texto;
+          td.append(a);
+        } else {
+          td.textContent = 'Nada, ya lo maneja';
+        }
+        tr.append(td);
+        tbody.append(tr);
+      }
+
+      startEl.replaceChildren();
+      const strong = document.createElement('strong');
+      strong.textContent = 'Por dónde empezar: ';
+      startEl.append(strong);
+      if (primera && primera.accion) {
+        const a = document.createElement('a');
+        a.href = primera.accion.href;
+        a.textContent = primera.accion.texto;
+        startEl.append(`${primera.t.nombre} (nivel ${NIVELES[primera.nivel]}). Parte en `, a, '.');
+      } else {
+        const a = document.createElement('a');
+        a.href = '/modulo-5-simulacro/';
+        a.textContent = 'simulacro';
+        startEl.append('domina todos los temas. Pasa directo al ', a, '.');
+      }
+
+      alertsEl.replaceChildren();
+      const pending = countPending();
+      const alerts: string[] = [];
+      if (pending > 0) alerts.push(`Quedaron ${pending} pregunta(s) sin responder, contadas como "No sé".`);
+      for (const f of filas) {
+        if (f.dispareja)
+          alerts.push(`${f.t.nombre}: acertó preguntas difíciles pero falló las fáciles. Puede haber adivinado, conviene preguntarle cómo lo pensó.`);
+      }
+      for (const a of alerts) {
+        const li = document.createElement('li');
+        li.textContent = a;
+        alertsEl.append(li);
+      }
+
+      summary = [
+        'Diagnóstico Python',
+        ...filas.map((f) =>
+          `- ${f.t.nombre}: ${NIVELES[f.nivel]} (básicas ${f.basicasOk}/${f.totalBasicas}, intermedia ${f.intermediaOk ? 'sí' : 'no'}, avanzada ${f.avanzadaOk ? 'sí' : 'no'}, código ${f.codigoOk ? 'sí' : 'no'})`),
+        primera ? `Empezar en: ${primera.t.nombre}` : 'Domina todos los temas: pasar al simulacro',
+        ...alerts.map((a) => `Ojo: ${a}`),
+      ].join('\n');
+
+      out.hidden = false;
+      copiarBtn.hidden = false;
+      verBtn.textContent = 'Actualizar resultados';
+      storage.set('diag_revelado', 'true');
+      document.dispatchEvent(new CustomEvent('diag:revelar'));
+    };
+
+    verBtn.addEventListener('click', () => {
+      const pending = countPending();
+      if (storage.get('diag_revelado') !== 'true' && pending > 0 &&
+          !confirm(`Faltan ${pending} pregunta(s) sin responder. Al ver los resultados se bloquean las respuestas. ¿Seguir?`)) return;
+      evaluate();
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    copiarBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(summary);
+        copiarBtn.textContent = 'Copiado ✓';
+      } catch {
+        copiarBtn.textContent = 'No se pudo copiar';
+      }
+    });
+
+    borrarBtn.addEventListener('click', () => {
+      if (!confirm('Se borran todas las respuestas y el código de esta prueba. ¿Seguir?')) return;
+      for (const q of questions) storage.remove(`diag_resp_${q.dataset.id}`);
+      for (const t of temas) {
+        storage.remove(`py_code_${t.codigo}`);
+        storage.remove(`py_solved_${t.codigo}`);
+      }
+      storage.remove('diag_revelado');
+      location.reload();
+    });
+
+    if (storage.get('diag_revelado') === 'true') evaluate();
+  }
+</script>
+
+<style>
+  .diag-res {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 2px solid var(--sl-color-accent);
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+  }
+  .diag-res-pending {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+  }
+  .diag-res-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .diag-res-btn {
+    padding: 0.45rem 0.9rem;
+    border-radius: 0.375rem;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    background: var(--sl-color-gray-5);
+    color: var(--sl-color-white);
+  }
+  .diag-res-ver {
+    background: #2563eb;
+    color: white;
+  }
+  .diag-res-out {
+    margin-top: 1rem;
+    scroll-margin-top: 5rem;
+  }
+  .diag-res-start {
+    padding: 0.75rem;
+    border-radius: 0.375rem;
+    background: var(--sl-color-accent-low);
+  }
+  .diag-res-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-top: 0.75rem;
+  }
+  .diag-res-table th,
+  .diag-res-table td {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    text-align: left;
+  }
+  .diag-res-table tr.is-start td {
+    font-weight: 700;
+    background: var(--sl-color-accent-low);
+  }
+  .diag-res-alerts {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+  }
+</style>

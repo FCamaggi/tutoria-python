@@ -15,6 +15,7 @@ export default defineConfig({
 				{
 					label: 'Ruta de estudio',
 					items: [
+						{ label: 'Diagnóstico inicial', slug: 'diagnostico' },
 						{ label: '0. Nivelación express', slug: 'modulo-0-basicos' },
 						{ label: '1. Condicionales (if/elif/else)', slug: 'modulo-1-condicionales' },
 						{ label: '2. Ciclos definidos (for)', slug: 'modulo-2-ciclos-for' },

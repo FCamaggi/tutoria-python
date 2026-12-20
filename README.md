@@ -22,6 +22,9 @@ npm run build    # genera dist/
 | `src/components/Quiz.astro` | Pregunta de alternativas con explicación |
 | `src/components/PythonTutor.astro` | Visualización paso a paso |
 | `public/pyodide-worker.js` | Ejecuta Python en un Web Worker con límite de tiempo |
+| `src/content/docs/diagnostico.mdx` | Prueba de diagnóstico: nivel por tema y por dónde empezar |
+| `src/components/DiagPregunta.astro` | Pregunta de diagnóstico (sin corrección inmediata, con "No sé") |
+| `src/components/DiagResultados.astro` | Calcula el nivel por tema y recomienda dónde empezar |
 
 ## Agregar contenido
 
