@@ -39,9 +39,12 @@ const { code, options, question = '¿Qué imprime este código?' } = Astro.props
       </p>
     ))}
   </div>
+  <div class="ask-ai" data-ask="quiz"></div>
 </div>
 
 <script>
+  import '../scripts/ask-ai';
+
   document.querySelectorAll<HTMLElement>('.quiz').forEach((quiz) => {
     const buttons = quiz.querySelectorAll<HTMLButtonElement>('.quiz-option');
     const explanations = quiz.querySelectorAll<HTMLElement>('.quiz-explanation');

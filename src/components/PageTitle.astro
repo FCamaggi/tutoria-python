@@ -1,0 +1,18 @@
+---
+/**
+ * Starlight PageTitle override: the default title plus an "ask an AI" button that copies
+ * the whole lesson as context. Skipped on splash pages and on the diagnostic test, where
+ * asking an AI would defeat the purpose of the test.
+ */
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const route = Astro.locals.starlightRoute;
+const askAi = route.entry.data.template !== 'splash' && route.id !== 'diagnostico';
+---
+
+<Default />
+{askAi && <div class="ask-ai ask-ai-page" data-ask="page"></div>}
+
+<script>
+  import '../scripts/ask-ai';
+</script>

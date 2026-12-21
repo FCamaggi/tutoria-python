@@ -33,7 +33,7 @@ const params = new URLSearchParams({
 const src = `https://pythontutor.com/iframe-embed.html#${params.toString().replace(/\+/g, '%20')}`;
 ---
 
-<div class="py-tutor not-content">
+<div class="py-tutor not-content" data-code={code.trim()}>
   <iframe title="Visualización paso a paso con Python Tutor" src={src} height={frameHeight} loading="lazy"></iframe>
 </div>
 

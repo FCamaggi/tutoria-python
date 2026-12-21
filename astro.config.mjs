@@ -11,6 +11,10 @@ export default defineConfig({
 			locales: {
 				root: { label: 'Español', lang: 'es' },
 			},
+			customCss: ['./src/styles/ask-ai.css'],
+			components: {
+				PageTitle: './src/components/PageTitle.astro',
+			},
 			sidebar: [
 				{
 					label: 'Ruta de estudio',

@@ -38,6 +38,8 @@ const {
 const code = initialCode.trim();
 const rows = Math.max(5, code.split('\n').length + 1);
 const graded = tests.length > 0 || testCode.trim() !== '';
+// No AI help inside the diagnostic test (same rule as PageTitle.astro).
+const askAi = Astro.locals.starlightRoute?.id !== 'diagnostico';
 ---
 
 <div
@@ -72,9 +74,13 @@ const graded = tests.length > 0 || testCode.trim() !== '';
   </div>
 
   <pre class="py-output">La salida de tu código aparecerá aquí...</pre>
+
+  {askAi && <div class="ask-ai" data-ask="runner"></div>}
 </div>
 
 <script>
+  import '../scripts/ask-ai';
+
   type RunRequest = { code: string; inputs: string[]; echo: boolean; check?: string };
   type RunResult = { output: string; error: string | null; timedOut?: boolean };
 
