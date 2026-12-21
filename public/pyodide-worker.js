@@ -7,8 +7,21 @@ const pyodideReady = loadPyodide();
 const RUNNER = `
 import builtins, sys, io, traceback
 
+MAX_OUTPUT = 20000
+
+class _TooMuchOutput(BaseException):
+    # BaseException so a student's "except Exception" cannot swallow it.
+    pass
+
+class _CappedOutput(io.StringIO):
+    # Stops runaway print loops early instead of filling memory until the timeout.
+    def write(self, s):
+        if self.tell() + len(s) > MAX_OUTPUT:
+            raise _TooMuchOutput()
+        return super().write(s)
+
 def _run(code, inputs, echo, check):
-    out = io.StringIO()
+    out = _CappedOutput()
     old_stdout, old_stderr = sys.stdout, sys.stderr
     sys.stdout = sys.stderr = out
     queue = list(inputs)
@@ -28,6 +41,9 @@ def _run(code, inputs, echo, check):
         if check:
             ns["_stdout"] = out.getvalue()
             exec(compile(check, "<autograder>", "exec"), ns)
+    except _TooMuchOutput:
+        error = (f"Tu programa imprimio demasiado (mas de {MAX_OUTPUT} caracteres) y se detuvo. "
+                 "¿Hay un ciclo infinito? Revisa que la condicion del while llegue a ser False.")
     except AssertionError as e:
         error = "Prueba fallida: " + (str(e) or "una condicion no se cumplio")
     except BaseException:

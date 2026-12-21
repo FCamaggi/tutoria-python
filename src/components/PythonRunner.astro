@@ -86,21 +86,51 @@ const askAi = Astro.locals.starlightRoute?.id !== 'diagnostico';
 
   // One shared worker per page; replaced when a run times out.
   let worker: Worker | null = null;
+  let workerReady: Promise<boolean> = Promise.resolve(false);
+  let pythonLoaded = false;
   let nextId = 0;
 
+  // Loading Pyodide can take a while (download + startup), so it gets its own
+  // limit; the run's time limit only starts once Python is ready.
+  const LOAD_MS = 60000;
+
   function getWorker(): Worker {
-    if (!worker) worker = new Worker('/pyodide-worker.js');
+    if (!worker) {
+      const w = new Worker('/pyodide-worker.js');
+      worker = w;
+      workerReady = new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), LOAD_MS);
+        w.addEventListener('message', function onReady(e: MessageEvent) {
+          if (!e.data.ready) return;
+          clearTimeout(timer);
+          w.removeEventListener('message', onReady);
+          pythonLoaded = true;
+          resolve(true);
+        });
+      });
+    }
     return worker;
   }
 
-  function runPython(req: RunRequest, timeoutMs: number): Promise<RunResult> {
+  function killWorker(w: Worker) {
+    w.terminate();
+    if (worker === w) {
+      worker = null;
+      pythonLoaded = false;
+    }
+  }
+
+  async function runPython(req: RunRequest, timeoutMs: number): Promise<RunResult> {
     const w = getWorker();
+    if (!(await workerReady)) {
+      killWorker(w);
+      return { output: '', error: 'No se pudo cargar Python. Revisa tu conexión y vuelve a intentar.' };
+    }
     const id = ++nextId;
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         w.removeEventListener('message', onMessage);
-        w.terminate();
-        worker = null;
+        killWorker(w);
         resolve({ output: '', error: null, timedOut: true });
       }, timeoutMs);
 
@@ -115,10 +145,6 @@ const askAi = Astro.locals.starlightRoute?.id !== 'diagnostico';
       w.postMessage({ id, ...req });
     });
   }
-
-  // First run includes downloading Pyodide, so allow extra time for it.
-  let warmedUp = false;
-  const WARMUP_MS = 60000;
 
   const splitInputs = (text: string) => (text === '' ? [] : text.replace(/\r/g, '').split('\n'));
   const normalize = (text: string) =>
@@ -179,22 +205,20 @@ const askAi = Astro.locals.starlightRoute?.id !== 'diagnostico';
       outputEl.textContent = 'Código reiniciado.';
     });
 
-    const limit = () => (warmedUp ? timeoutMs : WARMUP_MS);
     const timeoutMsg = () =>
       `⏱️ Tu programa tardó más de ${timeoutMs / 1000} s. ¿Hay un ciclo infinito? ` +
       'Revisa que la condición del while llegue a ser False.';
 
     runBtn.addEventListener('click', async () => {
       runBtn.disabled = true;
-      outputEl.textContent = warmedUp ? '⏳ Ejecutando...' : '⏳ Cargando Python (solo la primera vez)...';
+      outputEl.textContent = pythonLoaded ? '⏳ Ejecutando...' : '⏳ Cargando Python...';
 
       try {
         const code = editor.value;
         const free = await runPython(
           { code, inputs: splitInputs(inputsEl.value), echo: true },
-          limit(),
+          timeoutMs,
         );
-        warmedUp = true;
 
         if (free.timedOut) {
           outputEl.textContent = timeoutMsg();
@@ -212,23 +236,28 @@ const askAi = Astro.locals.starlightRoute?.id !== 'diagnostico';
         }
 
         const failures: string[] = [];
+        let stuck = false;
 
         for (const [i, t] of tests.entries()) {
           const res = await runPython(
             { code, inputs: splitInputs((t.inputs ?? '').trim()), echo: false },
-            limit(),
+            timeoutMs,
           );
           const label = `Caso ${i + 1} (entradas: ${(t.inputs ?? '').trim().replace(/\n/g, ', ') || 'ninguna'})`;
-          if (res.timedOut) failures.push(`${label}: se quedó pegado (¿ciclo infinito?)`);
-          else if (res.error) failures.push(`${label}: error\n${res.error}`);
+          if (res.timedOut) {
+            // Each stuck case burns a full time limit of CPU: stop at the first one.
+            failures.push(`${label}: se quedó pegado (¿ciclo infinito?). No se corrieron los casos restantes.`);
+            stuck = true;
+            break;
+          } else if (res.error) failures.push(`${label}: error\n${res.error}`);
           else if (normalize(res.output) !== normalize(t.expected))
             failures.push(`${label}\n  esperado: ${normalize(t.expected)}\n  obtenido: ${normalize(res.output) || '(nada)'}`);
         }
 
-        if (testCode) {
+        if (testCode && !stuck) {
           const res = await runPython(
             { code, inputs: splitInputs(inputsEl.value), echo: false, check: testCode },
-            limit(),
+            timeoutMs,
           );
           if (res.timedOut) failures.push('Autograder: se quedó pegado (¿ciclo infinito?)');
           else if (res.error) failures.push(res.error);
