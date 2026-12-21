@@ -26,6 +26,7 @@ export default defineConfig({
 						{ label: '3. Ciclos indefinidos (while)', slug: 'modulo-3-ciclos-while' },
 						{ label: '4. Listas', slug: 'modulo-4-listas' },
 						{ label: '5. Simulacro de prueba', slug: 'modulo-5-simulacro' },
+						{ label: '6. La PEP 1 resuelta', slug: 'modulo-6-pep1-resuelta' },
 					],
 				},
 			],

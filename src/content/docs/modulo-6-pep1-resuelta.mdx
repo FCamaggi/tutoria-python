@@ -1,0 +1,542 @@
+---
+title: 'Módulo 6: La PEP 1 resuelta paso a paso'
+description: Las dos preguntas de la PEP 1 resueltas con método, lo que hay que saber sí o sí y ejercicios tipo recuperación.
+---
+
+import PythonRunner from '../../components/PythonRunner.astro';
+import Quiz from '../../components/Quiz.astro';
+import PythonTutor from '../../components/PythonTutor.astro';
+
+export const RESTRICCION = `import ast
+_prohibidas = {"sum", "max", "min", "sorted"}
+_metodos = {"count", "sort"}
+for _n in ast.walk(ast.parse(_source)):
+    if isinstance(_n, ast.Call) and isinstance(_n.func, ast.Name) and _n.func.id in _prohibidas:
+        raise AssertionError(f"No puedes usar {_n.func.id}(): hazlo con un ciclo y un acumulador")
+    if isinstance(_n, ast.Call) and isinstance(_n.func, ast.Attribute) and _n.func.attr in _metodos:
+        raise AssertionError(f"No puedes usar .{_n.func.attr}(): hazlo con un ciclo y un contador")`;
+
+Esta es la **PEP 1 real** del curso. La recuperación suele preguntar lo mismo con otra historia: en vez de ventas, notas; en vez de temperaturas, precios. Si entiendes **cómo se piensan** estas dos preguntas, puedes con las variantes.
+
+Cada pregunta sigue el mismo método:
+
+1. **Leer el enunciado y marcar las trampas.**
+2. **Planificar** en español antes de escribir código.
+3. **Construir por partes**, probando cada una.
+4. **Comparar** con el ejemplo del enunciado.
+
+## Antes de empezar: la regla de las funciones
+
+La prueba dice:
+
+> No se permite utilizar funciones o métodos que resuelvan directamente el procesamiento solicitado, como `sum()`, `max()`, `min()`, `count()` o `sort()`. Se permite utilizar `len()`, `append()` y `abs()`.
+
+O sea: **todo lo que sea sumar, contar o buscar el mayor/menor lo haces tú con un ciclo.** No es un detalle: si usas `sum()`, te descuentan aunque el programa funcione. Estos son los reemplazos que tienes que saber escribir de memoria:
+
+| En vez de... | Escribe... |
+| --- | --- |
+| `sum(A)` | `suma = 0` y luego `for x in A: suma = suma + x` |
+| `A.count(v)` | `c = 0` y luego `for x in A:` con `if x == v: c = c + 1` |
+| `max(A)` | `mayor = A[0]` y luego `for x in A:` con `if x > mayor: mayor = x` |
+| `min(A)` | igual que `max`, pero con `<` |
+
+Todos los ejercicios de esta página **revisan automáticamente** que no uses `sum`, `max`, `min`, `sorted`, `.count()` ni `.sort()`.
+
+## Pregunta 1: Registro de ventas (40%)
+
+> Una tienda necesita analizar los montos de las ventas realizadas durante todo el día. Escriba un programa en Python que solicite los montos de las ventas y los almacene en una lista A. El ingreso de datos debe finalizar cuando el usuario introduzca el valor 0, que indica que ya no quedan más datos y no debe incorporarse el cero a la lista.
+>
+> Una vez finalizado el ingreso de datos, el programa debe:
+> 1. Calcular el monto promedio de las ventas registradas.
+> 2. Construir una segunda lista B con los montos de las ventas que superen estrictamente el promedio, conservando su orden de aparición.
+> 3. Mostrar ambas listas, el promedio calculado y la cantidad de ventas superiores al promedio.
+>
+> Si no se registran ventas, el programa debe informar esta situación sin intentar calcular el promedio.
+>
+> Ejemplo: A = [1000, 2000, 3000, 2000]; Promedio = 2000; B = [3000]; Cantidad de ventas superiores al promedio = 1
+
+### Paso 1: marcar las trampas
+
+Cada frase del enunciado es un punto del puntaje. Las que más se olvidan:
+
+- **"hasta que introduzca 0"**: no sabes cuántos datos vienen, así que es un `while`, no un `for`.
+- **"no debe incorporarse el cero"**: si haces `append` antes de revisar, el 0 se cuela en la lista.
+- **"superen estrictamente"**: es `>`, no `>=`. En el ejemplo, los dos `2000` **no** entran a B.
+- **"conservando su orden"**: recorres A de principio a fin y agregas con `append`. Nada de ordenar.
+- **"si no se registran ventas... sin intentar calcular el promedio"**: si A está vacía, `suma / len(A)` es una **división por cero** y el programa se cae. Hay que preguntar antes.
+
+### Paso 2: planificar
+
+```text
+1. A empieza vacía
+2. Pedir un monto
+3. Mientras el monto no sea 0:
+       agregarlo a A
+       pedir el siguiente monto
+4. Si A está vacía: avisar y terminar
+5. Si no:
+       sumar A con un ciclo -> promedio = suma / len(A)
+       recorrer A: si un monto > promedio, agregarlo a B
+       mostrar A, promedio, B y len(B)
+```
+
+Fíjate que **la cantidad de ventas superiores es simplemente `len(B)`**: no necesitas un contador aparte (`len` está permitida).
+
+### Paso 3: construir por partes
+
+**El ciclo con centinela.** Es el patrón más preguntado de la prueba. Se lee **una vez antes** del `while` y **otra vez al final** de cada vuelta:
+
+```python
+A = []
+monto = int(input("Monto de la venta (0 para terminar): "))
+while monto != 0:
+    A.append(monto)
+    monto = int(input("Monto de la venta (0 para terminar): "))
+```
+
+¿Por qué así? Porque el `while` revisa la condición **antes** de entrar. Si el primer dato ya es 0, nunca entra y A queda vacía, que es justo lo que queremos. Y como el `append` va **antes** de leer el siguiente dato, el 0 nunca se agrega.
+
+**El promedio, protegido.** Primero el caso vacío, después la cuenta:
+
+```python
+if len(A) == 0:
+    print("No se registraron ventas")
+else:
+    suma = 0
+    for monto in A:
+        suma = suma + monto
+    promedio = suma / len(A)
+```
+
+**La lista B.** Un filtro: recorrer y agregar solo lo que cumple.
+
+```python
+    B = []
+    for monto in A:
+        if monto > promedio:
+            B.append(monto)
+```
+
+B **solo se puede construir después** de tener el promedio completo. Si intentas llenar B dentro del mismo ciclo de lectura, todavía no conoces el promedio final.
+
+### Paso 4: comparar con el ejemplo
+
+Con `1000, 2000, 3000, 2000, 0`: la suma es 8000, el promedio es `8000 / 4 = 2000.0`, y solo `3000 > 2000.0`. Da `B = [3000]` y cantidad 1, igual que el enunciado.
+
+<details>
+<summary>Ver la solución completa</summary>
+
+```python
+A = []
+monto = int(input("Monto de la venta (0 para terminar): "))
+while monto != 0:
+    A.append(monto)
+    monto = int(input("Monto de la venta (0 para terminar): "))
+
+if len(A) == 0:
+    print("No se registraron ventas")
+else:
+    suma = 0
+    for monto in A:
+        suma = suma + monto
+    promedio = suma / len(A)
+
+    B = []
+    for monto in A:
+        if monto > promedio:
+            B.append(monto)
+
+    print("A =", A)
+    print("Promedio =", promedio)
+    print("B =", B)
+    print("Cantidad de ventas superiores al promedio =", len(B))
+```
+
+</details>
+
+### Tu turno
+
+Escríbela tú (sin mirar la solución, idealmente). Para que el corrector pueda revisarla, la salida debe tener **exactamente** este formato:
+
+```text
+A = [1000, 2000, 3000, 2000]
+Promedio = 2000.0
+B = [3000]
+Cantidad de ventas superiores al promedio = 1
+```
+
+Y si no hay ventas, solo: `No se registraron ventas`. Los montos son enteros.
+
+<PythonRunner
+	id="pep1-p1-ventas"
+	defaultInputs={`1000
+2000
+3000
+2000
+0`}
+	initialCode={`A = []
+`}
+	tests={[
+		{ inputs: '1000\n2000\n3000\n2000\n0', expected: 'A = [1000, 2000, 3000, 2000]\nPromedio = 2000.0\nB = [3000]\nCantidad de ventas superiores al promedio = 1' },
+		{ inputs: '0', expected: 'No se registraron ventas' },
+		{ inputs: '500\n0', expected: 'A = [500]\nPromedio = 500.0\nB = []\nCantidad de ventas superiores al promedio = 0' },
+		{ inputs: '10\n20\n30\n40\n0', expected: 'A = [10, 20, 30, 40]\nPromedio = 25.0\nB = [30, 40]\nCantidad de ventas superiores al promedio = 2' },
+	]}
+	testCode={RESTRICCION}
+	hint="Lee el primer monto antes del while y el siguiente al final de cada vuelta. Revisa len(A) == 0 antes de dividir. Para B usa > (estrictamente)."
+/>
+
+### Errores típicos en esta pregunta
+
+<Quiz
+	question="Un compañero escribió esto. ¿Qué queda en A si ingresa 5, 3 y 0?"
+	code={`A = []
+monto = 1
+while monto != 0:
+    monto = int(input())
+    A.append(monto)`}
+	options={[
+		{ text: '[5, 3]', explanation: 'Mira el orden: primero lee, después agrega. Cuando lee el 0, lo agrega antes de que el while vuelva a revisar la condición.' },
+		{ text: '[5, 3, 0]', correct: true, explanation: 'El append ocurre después de leer el 0 y antes de revisar la condición. Por eso se lee una vez antes del while y otra al final de cada vuelta: así el 0 nunca llega al append.' },
+		{ text: '[1, 5, 3]', explanation: 'El 1 solo sirve para entrar la primera vez al while; nunca se agrega, porque monto se sobrescribe con input() antes del append.' },
+	]}
+/>
+
+<Quiz
+	question="A = [1000, 2000, 3000, 2000] y el promedio es 2000.0. ¿Cómo queda B si la condición es monto >= promedio?"
+	code={`B = []
+for monto in A:
+    if monto >= promedio:
+        B.append(monto)
+print(B)`}
+	options={[
+		{ text: '[3000]', explanation: 'Eso sería con >. Con >= los montos iguales al promedio también entran.' },
+		{ text: '[2000, 3000, 2000]', correct: true, explanation: 'Los 2000 son iguales al promedio y >= los deja pasar. El enunciado dice "superen estrictamente": la condición correcta es >, y B queda [3000].' },
+		{ text: '[1000, 2000, 3000, 2000]', explanation: '1000 no es mayor ni igual a 2000.0, así que no entra.' },
+	]}
+/>
+
+## Pregunta 2: Análisis de variaciones de temperatura (60%)
+
+> Una estación meteorológica necesita analizar las variaciones del promedio de temperatura registrados durante varios días consecutivos. Escriba un programa en Python que solicite un número entero n >= 2 e ingrese los promedios de temperaturas correspondientes a los n días, almacenándolas en una lista A.
+>
+> Una vez ingresadas las temperaturas, el programa debe:
+> 1. Construir una segunda lista B con las diferencias de temperatura entre días consecutivos, calculadas como la temperatura del día actual menos la del día anterior.
+> 2. Calcular el promedio de las variaciones almacenadas en B.
+> 3. Determinar cuántas veces la temperatura aumentó y cuántas disminuyó respecto del día anterior. Las variaciones iguales a cero no deben contabilizarse como aumentos ni disminuciones.
+> 4. Mostrar las listas, el promedio de las variaciones y las cantidades de aumentos y disminuciones.
+>
+> Ejemplo: A = [15, 18, 16, 22, 20]; B = [3, -2, 6, -2]; Promedio de variaciones = 1,25; Cantidad de aumentos = 2; Cantidad de disminuciones = 2
+>
+> Observación: La lista B debe contener n - 1 elementos, correspondientes a las variaciones entre los días consecutivos.
+
+Vale 60%: es la pregunta que define la nota. La idea nueva es **trabajar con pares de elementos vecinos** (`A[i]` y `A[i - 1]`), y eso exige recorrer con **índices**.
+
+### Paso 1: marcar las trampas
+
+- **"n >= 2"**: con un solo día no hay variaciones. Lo correcto es **validar**: si te dan un n menor que 2, vuelves a pedirlo con un `while`.
+- **"día actual menos el anterior"**: el orden importa. `A[i] - A[i - 1]`, no al revés. Si lo inviertes, todos los signos salen al revés y se cruzan aumentos con disminuciones.
+- **"B debe contener n - 1 elementos"**: es la pista de que el ciclo da **n - 1 vueltas**, no n.
+- **"Las variaciones iguales a cero no cuentan"**: necesitas `> 0` para aumentos y `< 0` para disminuciones. Un `else` metería los ceros como disminuciones.
+- **"1,25"**: en Python el decimal va con **punto**. `print` va a mostrar `1.25`.
+
+### Paso 2: planificar
+
+```text
+1. Pedir n; mientras n < 2, volver a pedirlo
+2. Leer n temperaturas en A (aquí sí sabemos cuántas: for)
+3. Para cada día desde el segundo (i = 1 hasta n - 1):
+       agregar A[i] - A[i - 1] a B
+4. Recorrer B:
+       sumar cada variación
+       si es > 0, contar un aumento
+       si es < 0, contar una disminución
+5. promedio = suma / len(B)
+6. Mostrar todo
+```
+
+¿Hay riesgo de dividir por cero aquí? No: como `n >= 2`, B tiene al menos un elemento. **Validar n te protege la división.**
+
+### Paso 3: construir por partes
+
+**Validar n.** Es un `while` que solo se repite si el dato es inválido:
+
+```python
+n = int(input("Cantidad de días: "))
+while n < 2:
+    print("Deben ser al menos 2 días")
+    n = int(input("Cantidad de días: "))
+```
+
+**Leer A.** Ahora sí sabemos cuántos datos son, así que va un `for`:
+
+```python
+A = []
+for i in range(n):
+    A.append(int(input(f"Temperatura del día {i + 1}: ")))
+```
+
+**Construir B: el corazón de la pregunta.** Para cada día **desde el segundo** se resta el anterior. Por eso el rango parte en 1:
+
+```python
+B = []
+for i in range(1, n):
+    B.append(A[i] - A[i - 1])
+```
+
+`range(1, n)` da `1, 2, ..., n - 1`: son **n - 1 vueltas**, justo lo que pide la observación. Ejecútalo paso a paso y mira cómo `i` va apuntando a cada par de vecinos:
+
+<PythonTutor
+	code={`A = [15, 18, 16, 22, 20]
+n = len(A)
+B = []
+for i in range(1, n):
+    B.append(A[i] - A[i - 1])
+print(B)`}
+/>
+
+**Promedio y contadores en un solo recorrido de B.** Tres acumuladores, una vuelta:
+
+```python
+suma = 0
+aumentos = 0
+disminuciones = 0
+for v in B:
+    suma = suma + v
+    if v > 0:
+        aumentos = aumentos + 1
+    elif v < 0:
+        disminuciones = disminuciones + 1
+promedio = suma / len(B)
+```
+
+Con `if / elif` y **sin `else`**, el cero no cae en ninguna rama, como pide el enunciado.
+
+### Paso 4: comparar con el ejemplo
+
+`A = [15, 18, 16, 22, 20]` da `B = [18-15, 16-18, 22-16, 20-22] = [3, -2, 6, -2]`. Suma 5, promedio `5 / 4 = 1.25`. Positivos: 3 y 6 (2 aumentos). Negativos: los dos -2 (2 disminuciones). Coincide.
+
+<details>
+<summary>Ver la solución completa</summary>
+
+```python
+n = int(input("Cantidad de días: "))
+while n < 2:
+    print("Deben ser al menos 2 días")
+    n = int(input("Cantidad de días: "))
+
+A = []
+for i in range(n):
+    A.append(int(input(f"Temperatura del día {i + 1}: ")))
+
+B = []
+for i in range(1, n):
+    B.append(A[i] - A[i - 1])
+
+suma = 0
+aumentos = 0
+disminuciones = 0
+for v in B:
+    suma = suma + v
+    if v > 0:
+        aumentos = aumentos + 1
+    elif v < 0:
+        disminuciones = disminuciones + 1
+promedio = suma / len(B)
+
+print("A =", A)
+print("B =", B)
+print("Promedio de variaciones =", promedio)
+print("Aumentos =", aumentos)
+print("Disminuciones =", disminuciones)
+```
+
+</details>
+
+### Tu turno
+
+Formato exacto de salida (las temperaturas son enteras):
+
+```text
+A = [15, 18, 16, 22, 20]
+B = [3, -2, 6, -2]
+Promedio de variaciones = 1.25
+Aumentos = 2
+Disminuciones = 2
+```
+
+Si n es menor que 2, imprime `Deben ser al menos 2 días` y vuelve a pedirlo. Un caso de prueba lo revisa.
+
+<PythonRunner
+	id="pep1-p2-temperaturas"
+	defaultInputs={`5
+15
+18
+16
+22
+20`}
+	initialCode={`n = int(input("Cantidad de días: "))
+`}
+	tests={[
+		{ inputs: '5\n15\n18\n16\n22\n20', expected: 'A = [15, 18, 16, 22, 20]\nB = [3, -2, 6, -2]\nPromedio de variaciones = 1.25\nAumentos = 2\nDisminuciones = 2' },
+		{ inputs: '2\n10\n10', expected: 'A = [10, 10]\nB = [0]\nPromedio de variaciones = 0.0\nAumentos = 0\nDisminuciones = 0' },
+		{ inputs: '1\n3\n10\n12\n9', expected: 'Deben ser al menos 2 días\nA = [10, 12, 9]\nB = [2, -3]\nPromedio de variaciones = -0.5\nAumentos = 1\nDisminuciones = 1' },
+		{ inputs: '4\n20\n18\n15\n11', expected: 'A = [20, 18, 15, 11]\nB = [-2, -3, -4]\nPromedio de variaciones = -3.0\nAumentos = 0\nDisminuciones = 3' },
+	]}
+	testCode={RESTRICCION}
+	hint="B se arma con for i in range(1, n) y A[i] - A[i - 1]. Para contar usa if v > 0 / elif v < 0, sin else, así los ceros no cuentan."
+/>
+
+### Errores típicos en esta pregunta
+
+<Quiz
+	question="¿Qué pasa con este código si A = [15, 18, 16]?"
+	code={`B = []
+for i in range(len(A)):
+    B.append(A[i + 1] - A[i])`}
+	options={[
+		{ text: 'B = [3, -2]', explanation: 'Las dos primeras vueltas funcionan, pero el range da una vuelta de más.' },
+		{ text: 'IndexError', correct: true, explanation: 'range(len(A)) llega a i = 2, y A[3] no existe. Con A[i + 1] el rango debe ser range(len(A) - 1); con A[i - 1], range(1, len(A)). Cuenta las vueltas: tienen que ser n - 1.' },
+		{ text: 'B = [3, -2, 0]', explanation: 'Python no rellena con ceros: pedir un índice que no existe es un error.' },
+	]}
+/>
+
+<Quiz
+	question="B = [3, 0, -2]. ¿Qué imprime este código?"
+	code={`aumentos = 0
+disminuciones = 0
+for v in B:
+    if v > 0:
+        aumentos = aumentos + 1
+    else:
+        disminuciones = disminuciones + 1
+print(aumentos, disminuciones)`}
+	options={[
+		{ text: '1 1', explanation: 'Eso es lo que pide el enunciado, pero este código no lo logra: mira qué rama toma el 0.' },
+		{ text: '1 2', correct: true, explanation: 'El 0 no es > 0, así que cae en el else y se cuenta como disminución. La solución es elif v < 0 sin else: el cero no entra a ninguna rama.' },
+		{ text: '2 1', explanation: 'El 0 no cumple v > 0, así que no cuenta como aumento.' },
+	]}
+/>
+
+## Lo que tienes que saber sí o sí
+
+Estas dos preguntas usan **seis patrones**. La recuperación va a combinar estos mismos, con otra historia:
+
+| Patrón | Cuándo aparece | Código clave |
+| --- | --- | --- |
+| Centinela | "hasta que ingrese 0 / -1 / fin" | leer antes del `while` y al final de cada vuelta |
+| Validación | "solicite n >= 2", "nota entre 1 y 7" | `while` dato inválido: volver a pedir |
+| Acumulador | suma, promedio | `suma = 0` antes; `suma = suma + x` dentro |
+| Contador | "cuántas veces", "cantidad de" | `c = 0` antes; `c = c + 1` dentro de un `if` |
+| Filtro | "construir B con los que cumplan..." | `B = []`, recorrer A, `append` dentro de un `if` |
+| Vecinos | "consecutivos", "respecto del anterior" | `for i in range(1, len(A))` con `A[i]` y `A[i - 1]` |
+
+Y además:
+
+- **`for` o `while`.** Si sabes cuántas vueltas son (n datos), usa `for`. Si depende de lo que ingrese el usuario (centinela, validación), usa `while`.
+- **Antes de dividir, pregúntate si el divisor puede ser 0.** Una lista vacía da `len(A) == 0`.
+- **`/` siempre da decimal.** `8000 / 4` es `2000.0`. Si necesitas un número de decimales, usa `f"{promedio:.2f}"`.
+- **`int(input())` o `float(input())`.** Si el dato puede tener decimales (notas, temperaturas promedio), usa `float`. El ejemplo de la prueba usa enteros, pero lee bien el enunciado de la recuperación.
+- **`abs()` está permitida por algo.** Sirve para medir el tamaño de un cambio sin importar el signo: `abs(-6)` es `6`. Es candidata a pregunta: "cambios mayores a 5 grados, suban o bajen".
+- **"Estrictamente" significa `>` o `<`**, sin igual. "Al menos" o "como mínimo" significa `>=`.
+- **"Conservando el orden"**: recorre de principio a fin y usa `append`. Nunca ordenes.
+
+### Tips para el día de la prueba
+
+1. **Lee el enunciado dos veces y subraya cada verbo** ("calcular", "construir", "mostrar"). Cada uno es puntaje. Al final, revisa que tu programa haga todos.
+2. **Usa el ejemplo como prueba.** Recorre tu código a mano con los datos del ejemplo y anota las variables en una tabla. Si no te da lo mismo que el enunciado, hay un error.
+3. **Prueba los bordes:** ¿qué pasa si el primer dato es el centinela? ¿Y si n es el mínimo? ¿Y si hay ceros o empates?
+4. **Escribe por partes**, como en esta página: primero leer, después calcular, al final mostrar. Un programa a medias pero ordenado tiene más puntaje que uno completo que no se entiende.
+5. **Muestra todo lo que piden, con nombre.** `print("Promedio =", promedio)` es más claro que `print(promedio)`, y el corrector lo agradece.
+
+## Practica para la recuperación
+
+Tres variantes con la misma estructura y otra historia. Misma regla: sin `sum`, `max`, `min`, `sorted`, `.count()` ni `.sort()`.
+
+### Variante 1: notas con centinela
+
+Lee notas (con decimales) hasta que se ingrese `-1`, que no se agrega. Muestra la lista, la nota mayor, la menor y cuántas son aprobadas (`>= 4.0`). Si no se ingresó ninguna, imprime `No se ingresaron notas`.
+
+```text
+Notas = [5.5, 3.2, 6.8]
+Mayor = 6.8
+Menor = 3.2
+Aprobadas = 2
+```
+
+<PythonRunner
+	id="pep1-var1-notas"
+	defaultInputs={`5.5
+3.2
+6.8
+-1`}
+	initialCode={`notas = []
+`}
+	tests={[
+		{ inputs: '5.5\n3.2\n6.8\n-1', expected: 'Notas = [5.5, 3.2, 6.8]\nMayor = 6.8\nMenor = 3.2\nAprobadas = 2' },
+		{ inputs: '-1', expected: 'No se ingresaron notas' },
+		{ inputs: '4.0\n-1', expected: 'Notas = [4.0]\nMayor = 4.0\nMenor = 4.0\nAprobadas = 1' },
+		{ inputs: '2.0\n1.5\n3.9\n-1', expected: 'Notas = [2.0, 1.5, 3.9]\nMayor = 3.9\nMenor = 1.5\nAprobadas = 0' },
+	]}
+	testCode={RESTRICCION}
+	hint="Centinela como en la Pregunta 1, pero con float. Para el mayor y el menor parte con notas[0] (después de revisar que la lista no esté vacía) y compara con > y <."
+/>
+
+### Variante 2: días sobre el promedio
+
+Lee un entero `n >= 1` y luego `n` cantidades de pasos diarios (enteros). Muestra el promedio con **un decimal** y la lista con los **números de día** (el primero es el día 1) en que se superó estrictamente el promedio.
+
+```text
+Promedio = 6250.0
+Días sobre el promedio = [2, 4]
+```
+
+<PythonRunner
+	id="pep1-var2-dias"
+	defaultInputs={`4
+5000
+8000
+3000
+9000`}
+	initialCode={`n = int(input())
+`}
+	tests={[
+		{ inputs: '4\n5000\n8000\n3000\n9000', expected: 'Promedio = 6250.0\nDías sobre el promedio = [2, 4]' },
+		{ inputs: '3\n10\n10\n10', expected: 'Promedio = 10.0\nDías sobre el promedio = []' },
+		{ inputs: '1\n7', expected: 'Promedio = 7.0\nDías sobre el promedio = []' },
+		{ inputs: '5\n1\n2\n3\n4\n5', expected: 'Promedio = 3.0\nDías sobre el promedio = [4, 5]' },
+	]}
+	testCode={RESTRICCION}
+	hint="Es el filtro de la Pregunta 1, pero guardando la posición y no el valor: recorre con for i in range(n) y agrega i + 1. Para un decimal: f'{promedio:.1f}'."
+/>
+
+### Variante 3: cambios bruscos de precio
+
+Lee `n >= 2` (valida como en la Pregunta 2, con el mismo mensaje `Deben ser al menos 2 días`) y luego `n` precios enteros. Construye B con las variaciones (actual menos anterior) y muestra B, la mayor variación, la menor y cuántos **cambios bruscos** hubo: variaciones cuyo tamaño, suban o bajen, es **mayor que 5**.
+
+```text
+B = [3, -2, 6, -2]
+Mayor variación = 6
+Menor variación = -2
+Cambios bruscos = 1
+```
+
+<PythonRunner
+	id="pep1-var3-bruscos"
+	defaultInputs={`5
+15
+18
+16
+22
+20`}
+	initialCode={`n = int(input())
+`}
+	tests={[
+		{ inputs: '5\n15\n18\n16\n22\n20', expected: 'B = [3, -2, 6, -2]\nMayor variación = 6\nMenor variación = -2\nCambios bruscos = 1' },
+		{ inputs: '2\n10\n3', expected: 'B = [-7]\nMayor variación = -7\nMenor variación = -7\nCambios bruscos = 1' },
+		{ inputs: '4\n0\n0\n0\n0', expected: 'B = [0, 0, 0]\nMayor variación = 0\nMenor variación = 0\nCambios bruscos = 0' },
+		{ inputs: '1\n3\n5\n11\n4', expected: 'Deben ser al menos 2 días\nB = [6, -7]\nMayor variación = 6\nMenor variación = -7\nCambios bruscos = 2' },
+	]}
+	testCode={RESTRICCION}
+	hint="B igual que en la Pregunta 2. Mayor y menor parten en B[0] (nunca en 0: falla si todas las variaciones son negativas). Para el tamaño del cambio usa abs(v) > 5."
+/>
